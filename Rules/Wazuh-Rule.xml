@@ -1,0 +1,74 @@
+<!-- Local rules -->
+
+<!-- Modify it at your will. -->
+<!-- Copyright (C) 2015, Wazuh Inc. -->
+
+<!-- Example -->
+<group name="local,syslog,sshd,">
+
+  <!--
+  Dec 10 01:02:02 host sshd[1234]: Failed none for root from 1.1.1.1 port 1066 ssh2
+  -->
+  <rule id="100001" level="5">
+    <if_sid>5716</if_sid>
+    <srcip>1.1.1.1</srcip>
+    <description>sshd: authentication failed from IP 1.1.1.1.</description>
+    <group>authentication_failed,pci_dss_10.2.4,pci_dss_10.2.5,</group>
+  </rule>
+
+  <!-- Match mail delivered -->
+  <rule id="100502" level="7">
+    <if_group>postfix</if_group>
+    <match>status=sent</match>
+    <description>Postfix mail delivered successfully</description>
+  </rule>
+
+</group>
+
+
+<group name="postfix,syslog,local,">
+
+  <!-- Detect SMTP connection -->
+  <rule id="100520" level="8">
+    <program_name>postfix/smtpd</program_name>
+    <regex>connect from .*\\[[0-9.]+\\]</regex>
+    <description>SMTP connection detected</description>
+    <group>smtp,attack</group>
+  </rule>
+
+  <!-- Detect mail delivery success -->
+  <rule id="100521" level="6">
+    <if_group>postfix</if_group>
+    <match>status=sent</match>
+    <description>SMTP mail delivered successfully</description>
+    <group>smtp</group>
+  </rule>
+
+  <!-- Detect relay denied -->
+  <rule id="100522" level="10">
+    <if_group>postfix</if_group>
+    <match>Relay access denied</match>
+    <description>SMTP relay denied — possible abuse</description>
+    <group>smtp,attack</group>
+  </rule>
+
+</group>
+
+<group name="phishing,postfix,local">
+
+  <rule id="200000" level="10">
+    <if_group>postfix</if_group>
+    <match>client=kali</match>
+
+    <description>Suspicious SMTP email received from Kali host</description>
+
+    <mitre>
+      <id>T1566.002</id>
+    </mitre>
+
+    <group>attack,phishing</group>
+  </rule>
+
+
+</group>
+
